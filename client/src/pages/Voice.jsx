@@ -99,7 +99,7 @@ function AskMode({ user }) {
             setAnswer(data);
             setState("speaking");
             try {
-                await speak(data.answer);
+                await speak(data.answer, user?.nativeLanguage);
             } catch {
                 toast.error("Voice is unavailable right now, you can read the answer instead.");
             }
@@ -168,7 +168,7 @@ function AskMode({ user }) {
                     <div className="mt-3 w-full rounded-xl border bg-background p-4">
                         <div className="flex items-center justify-between">
                             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">LinguaNest</p>
-                            <Button variant="ghost" size="sm" onClick={() => speak(answer.answer).catch(() => {})}>
+                            <Button variant="ghost" size="sm" onClick={() => speak(answer.answer, user?.nativeLanguage).catch(() => {})}>
                                 <Volume2 /> Play again
                             </Button>
                         </div>
@@ -231,7 +231,7 @@ function PronounceMode({ user }) {
     const playCorrect = async () => {
         setState("speaking");
         try {
-            await speak(expected);
+            await speak(expected, user?.targetLanguage);
         } catch {
             toast.error("Voice is unavailable right now.");
         }

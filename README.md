@@ -17,7 +17,7 @@ LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner 
 
 **Document pipeline**
 - Upload a PDF (drag and drop, up to 10 MB). The API checks the type, the size and the first bytes (`%PDF`), so a renamed file is refused.
-- The PDF is read page by page, cut into overlapping chunks, embedded with `text-embedding-3-small`, and stored in Pinecone. Status shows Processing → Ready (or Failed with a reason).
+- The PDF is read page by page, cut into overlapping chunks, embedded with Google `gemini-embedding-001` (768 dimensions), and stored in Pinecone. Status shows Processing → Ready (or Failed with a reason).
 
 **RAG chat with citations**
 - Answers stream word by word and show citation chips such as *French Vocabulary A1, p. 4*.
@@ -31,7 +31,7 @@ LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner 
 - `GET /api/debug/raw/:quizId` (owner only) shows the raw JSON from the model, before the UI renders it.
 
 **Voice**
-- **Ask mode:** speak a question → Whisper transcribes it → the same RAG as chat answers in 2-3 sentences → TTS reads it aloud.
+- **Ask mode:** speak a question → Whisper transcribes it → the same RAG as chat answers in 2-3 sentences → the browser reads it aloud (Web Speech API text-to-speech, using a voice for the right language).
 - **Pronounce mode:** say a word or sentence from your flashcards → word-by-word score (green / red) → hear the correct version.
 - Visible states: Idle → Recording (timer) → Transcribing → Thinking → Speaking. Recordings stop after 30 seconds. A blocked microphone shows how to allow it; if voice is down you can type instead.
 
@@ -52,7 +52,8 @@ flowchart LR
     B["Browser<br/>React + Vite on Vercel"] -->|"JWT on every request"| A["Express API<br/>on Render"]
     A --> M[("MongoDB Atlas<br/>users, documents, chats,<br/>cards, quizzes, tasks")]
     A --> P[("Pinecone<br/>one namespace per user")]
-    A --> O["OpenAI<br/>gpt-4o-mini · embeddings<br/>whisper-1 · tts-1"]
+    A --> G["Groq<br/>gpt-oss-120b · whisper-large-v3"]
+    A --> E["Google Gemini<br/>gemini-embedding-001"]
 
     subgraph Upload
         U1[PDF] --> U2[Read pages] --> U3["Chunk ~1,000 chars<br/>200 overlap"] --> U4[Embed] --> U5[Upsert to Pinecone]
@@ -62,7 +63,7 @@ flowchart LR
     end
 ```
 
-The browser only talks to the API. Only the API holds the keys and talks to MongoDB, Pinecone and OpenAI.
+The browser only talks to the API. Only the API holds the keys and talks to MongoDB, Pinecone, Groq and Google. Text-to-speech runs in the browser, so it needs no key.
 
 ## Tech stack
 
@@ -72,14 +73,15 @@ The browser only talks to the API. Only the API holds the keys and talks to Mong
 | API | Node.js + Express | Render |
 | Database | MongoDB Atlas + Mongoose | MongoDB Atlas |
 | Vector store | Pinecone (serverless) | Pinecone |
-| AI | OpenAI via the Vercel AI SDK 4: gpt-4o-mini, text-embedding-3-small, whisper-1, tts-1 | OpenAI |
+| AI | Vercel AI SDK 4 with Groq (openai/gpt-oss-120b, whisper-large-v3) and Google (gemini-embedding-001), all on free tiers | Groq, Google |
+| Text-to-speech | Web Speech API (built into the browser) | the learner's browser |
 | Validation | Zod 3 | |
 
 ## Run it on your computer
 
-You need Node.js 20 or newer, and accounts on MongoDB Atlas, OpenAI and Pinecone.
+You need Node.js 20 or newer, and free accounts on MongoDB Atlas, Pinecone, Groq (console.groq.com) and Google AI Studio (aistudio.google.com). No card is needed for any of them.
 
-1. **Pinecone index:** create an index named `linguanest`, **dimension 1536**, metric **cosine**, serverless (AWS us-east-1).
+1. **Pinecone index:** after step 2's `npm install`, run `node scripts/create-index.js` in `server`. It creates `linguanest` with **dimension 768**, metric **cosine**, serverless (AWS us-east-1). If an older 1536-dimension index exists, run it with `--recreate`.
 2. **API**
    ```bash
    cd server
@@ -115,29 +117,29 @@ You need Node.js 20 or newer, and accounts on MongoDB Atlas, OpenAI and Pinecone
 
 ## Cost
 
-Prices from openai.com/pricing (check them on the day you submit). One active session:
+**Running cost: $0.** Every AI call uses a free tier that needs no card:
 
-| Activity in one session | Model | Approx. cost (USD) |
+| Part | Provider and model | Free-tier limit (Dec 2026) |
 | --- | --- | --- |
-| 10 chat questions (~2,500 tokens in, 300 out each) | gpt-4o-mini | 0.006 |
-| 1 flashcard set + 1 quiz | gpt-4o-mini | 0.003 |
-| 1 study plan (agent, ~12 steps) | gpt-4o-mini | 0.005 |
-| 5 voice questions of 10 s | whisper-1 | 0.005 |
-| 5 spoken answers of ~300 characters | tts-1 | 0.023 |
-| 1 PDF of 30 pages embedded | text-embedding-3-small | 0.0003 |
-| **Total per session** | | **about 0.04** |
+| Chat, flashcards, quizzes, agent | Groq, `openai/gpt-oss-120b` | about 30 requests and 8,000 tokens a minute, 1,000 requests a day |
+| Speech to text | Groq, `whisper-large-v3` | 20 requests a minute, 2,000 a day |
+| Embeddings | Google, `gemini-embedding-001` (768 dimensions) | Gemini API free tier |
+| Text to speech | the browser (Web Speech API) | unlimited, runs on the learner's device |
+| Vectors, database | Pinecone Starter, MongoDB Atlas M0 | free |
 
-At 20 sessions a month that is under $1 per active user; Pinecone and Atlas stay on free tiers.
+One active session (10 chat questions, 1 flashcard set, 1 quiz, 1 study plan, 5 voice questions) uses roughly 40,000 Groq tokens and 5 Whisper calls, well inside the daily limits. **If the app outgrew the free tiers**, the same session on Groq's paid plan would cost well under one US cent (gpt-oss-120b is priced per million tokens and Whisper per hour of audio; check groq.com/pricing on the day, as prices change).
 
-**Why gpt-4o-mini:** answers come from the learner's own material, so the model only has to read and rephrase. Mini is far cheaper and faster than a bigger model.
+**Why these models:** answers come from the learner's own material, so the model only has to read and rephrase; gpt-oss-120b does that and also handles tool calling and JSON output, which the agent and the quizzes need. A bigger model would be slower and would use up the free limits faster. Whisper large-v3 is the most accurate Whisper for non-English speech, which matters for pronunciation practice. Browser text-to-speech avoids a paid voice API.
 
-**Token controls:** only the top 6 chunks (~1,000 characters each) go to the model · chat history capped at the last 10 messages · `maxTokens` on every call (600 chat, 300 voice, 2,000 flashcards/quiz, 800 agent) · temperature 0.2 · TTS text capped at 600 characters · recordings stopped at 30 seconds · embeddings made once per upload and reused · rate limits per user.
+**Token controls:** only the top 6 chunks (~1,000 characters each) go to the chat model · 12 chunks for flashcards and quizzes · chat history capped at the last 10 messages · `maxTokens` on every call (1,200 chat, 600 voice, 2,500 flashcards/quiz, 1,500 per agent step) · low reasoning effort for gpt-oss (a small wrapper in `lib/ai.js`) · temperature 0.2 · spoken text capped at 600 characters · recordings stopped at 30 seconds · embeddings made once per upload and reused · 15 AI requests per minute per user · the agent retries with waits (2 s, 4 s, 8 s…) if it meets the per-minute limit.
 
 ## Where it can go wrong, and what was done
 
 - **Invented answers:** only retrieved chunks go to the model, a 0.3 score threshold, a prompt that demands a citation after each fact and a fixed "I couldn't find that" answer, temperature 0.2.
 - **Bad structured output:** Zod checks every flashcard set and quiz before it is saved.
 - **Pronunciation score:** it measures whether Whisper understood the words, not accent quality.
+- **Free-tier limits:** if Groq's per-minute limit is reached, the API answers with a clear "please wait" error and the agent retries by itself. Before a demo, open `/api/health` to wake the Render server and avoid back-to-back plans.
+- **Voices:** browser text-to-speech depends on the voices installed on the device; if no voice exists for a language, the default voice reads it. Chrome and Edge have the widest choice.
 
 ## Project structure
 
@@ -180,7 +182,7 @@ linguanest/
 | GET | /api/quizzes, /api/quizzes/attempts | Quizzes / score history |
 | POST | /api/quizzes/:id/check, /api/quizzes/:id/attempts | Check one answer / score an attempt |
 | GET | /api/debug/raw/:quizId | Raw JSON from the model (owner only) |
-| POST | /api/voice/transcribe, /ask, /speak, /pronounce | Whisper, spoken answer, TTS, pronunciation score |
+| POST | /api/voice/transcribe, /ask, /pronounce | Whisper, spoken answer (read aloud by the browser), pronunciation score |
 | POST | /api/agent | Study-plan agent with tools |
 | GET, POST, PATCH, DELETE | /api/tasks | Plan dashboard |
 

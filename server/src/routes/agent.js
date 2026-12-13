@@ -3,7 +3,7 @@ import { streamText } from "ai";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { aiLimiter } from "../middleware/rateLimit.js";
-import { asyncHandler, httpError } from "../lib/http.js";
+import { asyncHandler, httpError, isRateLimited, RATE_LIMIT_MESSAGE } from "../lib/http.js";
 import { chatModel, LIMITS } from "../lib/ai.js";
 import { makeTools } from "../lib/agentTools.js";
 import { agentSystemPrompt } from "../lib/prompts.js";
@@ -33,12 +33,15 @@ router.post(
             tools: makeTools(req.userId, today),
             maxSteps: 12,
             maxTokens: LIMITS.agentMaxTokens,
+            // A long plan can hit the free tier's per-minute limit; wait and retry (2s, 4s, 8s...) instead of failing
+            maxRetries: 5,
             temperature: 0.2,
         });
 
         result.pipeDataStreamToResponse(res, {
             getErrorMessage: (err) => {
                 console.error("Agent failed:", err);
+                if (isRateLimited(err)) return RATE_LIMIT_MESSAGE;
                 return "Sorry, the planner could not finish. Please try again.";
             },
         });

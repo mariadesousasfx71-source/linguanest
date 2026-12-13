@@ -9,3 +9,8 @@ export function httpError(status, message) {
     err.expose = true;
     return err;
 }
+
+// True when an AI provider refused the call because a free-tier limit was reached (HTTP 429).
+// The AI SDK wraps the error after its retries, so the status can sit on lastError.
+export const isRateLimited = (err) => err?.statusCode === 429 || err?.lastError?.statusCode === 429;
+export const RATE_LIMIT_MESSAGE = "The free AI limit for this minute was reached. Please wait a minute and try again.";

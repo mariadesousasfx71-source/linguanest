@@ -1,17 +1,17 @@
 import { Router } from "express";
-import { generateText, experimental_generateSpeech as generateSpeech } from "ai";
+import { generateText } from "ai";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { uploadAudio } from "../middleware/upload.js";
 import { aiLimiter } from "../middleware/rateLimit.js";
 import { asyncHandler, httpError } from "../lib/http.js";
-import { chatModel, speechModel, LIMITS } from "../lib/ai.js";
+import { chatModel, LIMITS } from "../lib/ai.js";
 import { transcribeAudio } from "../lib/whisper.js";
 import { languageCode } from "../lib/languages.js";
 import { retrieve } from "../lib/rag.js";
 import { voiceSystemPrompt } from "../lib/prompts.js";
 import { scorePronunciation } from "../lib/pronounce.js";
-import { askBody, speakBody } from "../lib/schemas.js";
+import { askBody } from "../lib/schemas.js";
 
 const router = Router();
 router.use(requireAuth, aiLimiter);
@@ -58,24 +58,8 @@ router.post(
     })
 );
 
-// POST /api/voice/speak  { text }: text-to-speech, returns an mp3
-router.post(
-    "/speak",
-    asyncHandler(async (req, res) => {
-        const { text } = speakBody.parse(req.body);
-        try {
-            const { audio } = await generateSpeech({
-                model: speechModel,
-                text: text.slice(0, LIMITS.ttsChars),
-                voice: "alloy",
-            });
-            res.set("Content-Type", audio.mimeType || "audio/mpeg").send(Buffer.from(audio.uint8Array));
-        } catch (err) {
-            console.error("TTS failed:", err.message);
-            throw httpError(503, "Voice is unavailable right now, you can read the answer instead.");
-        }
-    })
-);
+// Text-to-speech is no longer done here: the browser speaks the answer itself
+// (client/src/lib/speech.js, Web Speech API). Free, and no audio file to send.
 
 // POST /api/voice/pronounce  (multipart: audio, expected)
 // Whisper hears the learner in the target language; the score is matched words / expected words.

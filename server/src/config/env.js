@@ -9,7 +9,10 @@ const schema = z.object({
     MONGODB_URI: z.string().min(1, "MONGODB_URI is missing"),
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
     JWT_EXPIRES_IN: z.string().default("7d"),
-    OPENAI_API_KEY: z.string().min(1, "OPENAI_API_KEY is missing"),
+    // Free AI providers (no card needed): Groq for chat + Whisper, Google Gemini for embeddings
+    GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is missing (free key: console.groq.com)"),
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1, "GOOGLE_GENERATIVE_AI_API_KEY is missing (free key: aistudio.google.com)"),
+    CHAT_MODEL: z.string().default("openai/gpt-oss-120b"),
     PINECONE_API_KEY: z.string().min(1, "PINECONE_API_KEY is missing"),
     PINECONE_INDEX: z.string().default("linguanest"),
     CLIENT_URL: z.string().default("http://localhost:5173"),

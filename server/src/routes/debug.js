@@ -2,6 +2,7 @@ import { Router } from "express";
 import Quiz from "../models/Quiz.js";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler, httpError } from "../lib/http.js";
+import { chatModel } from "../lib/ai.js";
 
 const router = Router();
 
@@ -13,7 +14,7 @@ router.get(
     asyncHandler(async (req, res) => {
         const quiz = await Quiz.findOne({ _id: req.params.quizId, userId: req.userId }).select("+raw").lean();
         if (!quiz) throw httpError(404, "Quiz not found");
-        res.json({ quizId: quiz._id, model: "gpt-4o-mini", schema: "quizSchema (lib/schemas.js)", raw: quiz.raw });
+        res.json({ quizId: quiz._id, model: chatModel.modelId, schema: "quizSchema (lib/schemas.js)", raw: quiz.raw });
     })
 );
 
