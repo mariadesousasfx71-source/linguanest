@@ -5,7 +5,7 @@
 LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner picks the language they are learning, uploads grammar guides, vocabulary lists and reading passages as PDFs, and then practises with grounded chat, flashcards, quizzes, voice and a study-plan agent. Every answer comes from the learner's own material, with page citations.
 
 - **Live site:** https://YOUR-APP.vercel.app
-- **API:** https://YOUR-API.up.railway.app/api/health
+- **API:** https://linguanest-uxed.onrender.com/api/health
 - **Demo video (2-3 min):** ADD-LINK
 - **Test accounts:** `learner1@test.com` / `ADD-PASSWORD` and `learner2@test.com` / `ADD-PASSWORD`
 
@@ -49,7 +49,7 @@ LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner 
 
 ```mermaid
 flowchart LR
-    B["Browser<br/>React + Vite on Vercel"] -->|"JWT on every request"| A["Express API<br/>on Railway"]
+    B["Browser<br/>React + Vite on Vercel"] -->|"JWT on every request"| A["Express API<br/>on Render"]
     A --> M[("MongoDB Atlas<br/>users, documents, chats,<br/>cards, quizzes, tasks")]
     A --> P[("Pinecone<br/>one namespace per user")]
     A --> O["OpenAI<br/>gpt-4o-mini · embeddings<br/>whisper-1 · tts-1"]
@@ -69,7 +69,7 @@ The browser only talks to the API. Only the API holds the keys and talks to Mong
 | Part | Tool | Hosted on |
 | --- | --- | --- |
 | Frontend | React 19 (Vite) + Tailwind CSS 4 + shadcn/ui | Vercel |
-| API | Node.js + Express | Railway |
+| API | Node.js + Express | Render |
 | Database | MongoDB Atlas + Mongoose | MongoDB Atlas |
 | Vector store | Pinecone (serverless) | Pinecone |
 | AI | OpenAI via the Vercel AI SDK 4: gpt-4o-mini, text-embedding-3-small, whisper-1, tts-1 | OpenAI |
@@ -105,8 +105,7 @@ You need Node.js 20 or newer, and accounts on MongoDB Atlas, OpenAI and Pinecone
 
 ## Deploy
 
-- **API on Railway:** New Project → Deploy from GitHub → this repo → Settings → Root Directory `server` → add every variable from `.env` (set `NODE_ENV=production` and `CLIENT_URL` to the Vercel address) → Generate Domain.
-- **Client on Vercel:** Add New Project → this repo → Root Directory `client` → Framework Vite → add `VITE_API_URL=https://YOUR-API.up.railway.app` → Deploy. `client/vercel.json` makes page refreshes on routes like `/chat` work.
+- **API on Render:** New → Web Service → this repo → Root Directory `server` → Build `npm install` → Start `npm start` → Instance type Free → add every variable from `.env` (set `NODE_ENV=production`, leave out `PORT`, set `CLIENT_URL` to the Vercel address) → Deploy. The free plan sleeps after 15 minutes idle, so open `/api/health` before a demo.
 
 ## Chunking choices
 
@@ -152,7 +151,7 @@ linguanest/
       hooks/              useApi, useRecorder, useLanguages
       lib/                api.js (adds the token), speech.js (TTS playback), utils.js
       pages/              Login, Register, Library, Chat, Flashcards, Quiz, Voice, Plan
-  server/                 Express API (Railway)
+  server/                 Express API (Render)
     src/
       config/             settings check (env.js), MongoDB connection (db.js)
       middleware/         auth, upload checks, rate limits, error handler
