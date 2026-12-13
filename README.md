@@ -4,7 +4,7 @@
 
 LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner picks the language they are learning, uploads grammar guides, vocabulary lists and reading passages as PDFs, and then practises with grounded chat, flashcards, quizzes, voice and a study-plan agent. Every answer comes from the learner's own material, with page citations.
 
-- **Live site:** https://YOUR-APP.vercel.app
+- **Live site:** https://linguanest-three.vercel.app
 - **API:** https://linguanest-uxed.onrender.com/api/health
 - **Demo video (2-3 min):** ADD-LINK
 - **Test accounts:** `learner1@test.com` / `ADD-PASSWORD` and `learner2@test.com` / `ADD-PASSWORD`
