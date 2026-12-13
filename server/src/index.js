@@ -17,7 +17,7 @@ import debugRoutes from "./routes/debug.js";
 
 const app = express();
 
-app.set("trust proxy", 1); // Railway sits behind a proxy: needed for correct IPs in the login rate limit
+app.set("trust proxy", 1); // Render sits behind a proxy: needed for correct IPs in the login rate limit
 app.use(helmet());
 app.use(
     cors({
