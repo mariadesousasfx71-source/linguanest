@@ -24,13 +24,24 @@ router.post(
         const user = await User.findById(req.userId);
         const { chunks, doc } = await getMaterial(req.userId, body);
 
+        // Words this learner already has cards for (from this document, or from any set when
+        // using a topic), so a new set brings new words instead of repeating the same ones.
+        const previous = await FlashcardSet.find(
+            { userId: req.userId, ...(doc ? { documentId: doc._id } : {}) },
+            { "cards.front": 1 }
+        ).lean();
+        const known = [...new Set(previous.flatMap((s) => s.cards.map((c) => c.front)))].slice(0, 60);
+        const avoid = known.length
+            ? `\n\nThe learner already has cards for: ${known.join(", ")}. Do NOT repeat these; choose different words and phrases from the material.`
+            : "";
+
         const { object } = await generateObject({
             model: chatModel,
             schema: flashcardSetSchema,
             system: flashcardSystemPrompt(user),
-            prompt: `Material:\n${chunks.map((c) => `(page ${c.page}) ${c.text}`).join("\n\n")}\n\nMake ${body.count} flashcards.`,
+            prompt: `Material:\n${chunks.map((c) => `(page ${c.page}) ${c.text}`).join("\n\n")}${avoid}\n\nMake exactly ${body.count} flashcards, no more and no fewer.`,
             maxTokens: LIMITS.generateMaxTokens,
-            temperature: 0.3,
+            temperature: 0.7, // a little variety, so two sets from the same page are not identical
         });
 
         const set = await FlashcardSet.create({
