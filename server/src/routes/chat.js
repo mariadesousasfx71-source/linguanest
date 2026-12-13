@@ -4,7 +4,7 @@ import Conversation from "../models/Conversation.js";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { aiLimiter } from "../middleware/rateLimit.js";
-import { asyncHandler, httpError } from "../lib/http.js";
+import { asyncHandler, httpError, isRateLimited, RATE_LIMIT_MESSAGE } from "../lib/http.js";
 import { retrieve } from "../lib/rag.js";
 import { chatSystemPrompt } from "../lib/prompts.js";
 import { chatModel, LIMITS } from "../lib/ai.js";
@@ -57,6 +57,7 @@ router.post(
             },
             onError: (err) => {
                 console.error("Chat stream failed:", err);
+                if (isRateLimited(err)) return RATE_LIMIT_MESSAGE;
                 return "Sorry, the answer could not be generated. Please try again.";
             },
         });

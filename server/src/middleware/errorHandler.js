@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import mongoose from "mongoose";
 import { env } from "../config/env.js";
+import { isRateLimited, RATE_LIMIT_MESSAGE } from "../lib/http.js";
 
 // Unknown API address
 export function notFound(req, res) {
@@ -18,6 +19,10 @@ export function errorHandler(err, req, res, next) {
     }
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({ error: "The request body is not valid JSON" });
+    }
+
+    if (isRateLimited(err)) {
+        return res.status(429).json({ error: RATE_LIMIT_MESSAGE }); // Groq or Gemini free-tier limit
     }
 
     const status = err.status || 500;

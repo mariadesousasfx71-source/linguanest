@@ -88,8 +88,6 @@ export const taskBody = z.object({
 
 export const taskPatchBody = taskBody.partial().extend({ done: z.boolean().optional() });
 
-export const speakBody = z.object({ text: z.string().trim().min(1).max(2000) });
-
 export const askBody = z.object({
     question: z.string().trim().min(2).max(500),
     documentId: objectId.nullable().optional(),
