@@ -25,6 +25,24 @@ const TYPES = {
     reading: { label: "Reading", variant: "outline" },
 };
 
+// If the model ends on a tool call without writing a summary, build one from the tool results,
+// so the learner always gets a closing line (e.g. "I added 5 tasks for Mon 14 Dec to Fri 18 Dec").
+function fallbackSummary(parts) {
+    const results = parts.filter((p) => p.type === "tool-invocation" && p.toolInvocation.state === "result");
+    if (!results.length || parts.some((p) => p.type === "text" && p.text.trim())) return null;
+    const created = results.filter((p) => p.toolInvocation.toolName === "create_study_task" && p.toolInvocation.result?.ok);
+    const updated = results.filter((p) => p.toolInvocation.toolName === "update_task" && p.toolInvocation.result?.ok);
+    const failed = results.filter((p) => p.toolInvocation.result?.ok === false);
+    const days = [...new Set(created.map((p) => p.toolInvocation.result.data?.date).filter(Boolean))].sort();
+    const done = [];
+    if (created.length) done.push(`added ${created.length} task${created.length > 1 ? "s" : ""}${days.length ? ` from ${days[0]} to ${days.at(-1)}` : ""}`);
+    if (updated.length) done.push(`updated ${updated.length}`);
+    const lines = [];
+    if (done.length) lines.push(`Done: I ${done.join(" and ")}. You can see and tick them off on the left.`);
+    if (failed.length) lines.push(`${failed.length} step${failed.length > 1 ? "s" : ""} failed (see the red card). Please try again or choose another date.`);
+    return lines.length ? lines.join(" ") : null;
+}
+
 const dayLabel = (yyyyMmDd, today) => {
     if (yyyyMmDd === today) return "Today";
     if (yyyyMmDd === addDays(today, 1)) return "Tomorrow";
@@ -285,11 +303,16 @@ function AgentChat({ today, onToolsDone }) {
                             {m.role === "user" ? (
                                 <p className="text-sm">{m.content}</p>
                             ) : (
-                                (m.parts || []).map((part, i) => {
-                                    if (part.type === "text" && part.text.trim()) return <Markdown key={i}>{part.text}</Markdown>;
-                                    if (part.type === "tool-invocation") return <ToolCallCard key={i} invocation={part.toolInvocation} />;
-                                    return null;
-                                })
+                                <>
+                                    {(m.parts || []).map((part, i) => {
+                                        if (part.type === "text" && part.text.trim()) return <Markdown key={i}>{part.text}</Markdown>;
+                                        if (part.type === "tool-invocation") return <ToolCallCard key={i} invocation={part.toolInvocation} />;
+                                        return null;
+                                    })}
+                                    {!(busy && m.id === messages.at(-1)?.id) && fallbackSummary(m.parts || []) && (
+                                        <p className="mt-2 text-sm">{fallbackSummary(m.parts || [])}</p>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>
