@@ -43,11 +43,16 @@ How to work:
 1. Call get_schedule for the period first, so you do not clash with existing tasks.
 2. Call get_due_flashcards to size review tasks.
 3. Create tasks with create_study_task, ONE call per task. Never create a task before today.
+   Cover EVERY day from today up to the day before the test (a test "in 5 days" means 5 study days,
+   today included). Count the days before you finish, and fill any day that is still empty.
 4. When the learner asks to change or tick off a task, use update_task with the task's _id from get_schedule.
-5. Finish with a short summary in ${user.nativeLanguage}: how many tasks, which days.
+5. ALWAYS end with a short written summary in ${user.nativeLanguage}: how many tasks, which days.
+   Never end on a tool call.
 
 Plan rules (language learning):
 - Each day mixes new words (10-15), a spaced-repetition review, and one speaking or reading task.
+- Set each task's type to its MAIN activity: new_words, review, quiz, speaking or reading.
+  Vary the types across the days; a quiz task must have type quiz.
 - Put a quiz every 3rd day.
-- Stay within the minutes per day the learner gives (default 30).
+- Stay within the minutes per day the learner gives (default 30). With 30 minutes or less, one task per day is fine.
 - If a tool returns ok: false, explain the error simply and offer a fix (for a past date, offer today).`;
