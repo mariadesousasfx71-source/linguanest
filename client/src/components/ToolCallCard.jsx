@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 const NAMES = {
     get_schedule: "Read schedule",
     create_study_task: "Create task",
+    create_study_plan: "Create plan",
     update_task: "Update task",
     get_due_flashcards: "Count due flashcards",
 };
@@ -18,6 +19,12 @@ function summary(toolName, result) {
     switch (toolName) {
         case "create_study_task":
             return `Created: ${d.title}, ${day(d.date)} (${d.minutes} min)`;
+        case "create_study_plan": {
+            const dates = d.created.map((t) => t.date).sort();
+            const skipped = d.skipped?.length ? `, ${d.skipped.length} skipped (past date)` : "";
+            const span = dates[0] === dates.at(-1) ? day(dates[0]) : `${day(dates[0])} to ${day(dates.at(-1))}`;
+            return `Created ${d.created.length} task${d.created.length === 1 ? "" : "s"}: ${span}${skipped}`;
+        }
         case "update_task":
             return `Updated: ${d.title}${d.done ? " ✓ done" : ""}, ${day(d.date)}`;
         case "get_schedule":
