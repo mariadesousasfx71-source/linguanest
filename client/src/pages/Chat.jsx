@@ -221,7 +221,7 @@ function ChatWindow({ conversation, docs, onSaved }) {
                             )}
                         >
                             {m.role === "user" ? <p className="text-sm whitespace-pre-wrap">{m.content}</p> : <Markdown>{m.content}</Markdown>}
-                            {m.role === "assistant" && <Citations citations={getCitations(m)} />}
+                            {m.role === "assistant" && <Citations citations={getCitations(m)} answer={m.content} />}
                         </div>
                     </div>
                 ))}

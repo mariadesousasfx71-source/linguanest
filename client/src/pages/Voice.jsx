@@ -173,7 +173,7 @@ function AskMode({ user }) {
                             </Button>
                         </div>
                         <p className="mt-1">{answer.answer}</p>
-                        <Citations citations={answer.citations} />
+                        <Citations citations={answer.citations} answer={answer.answer} />
                     </div>
                 )}
 
