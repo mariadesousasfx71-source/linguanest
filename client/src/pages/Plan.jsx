@@ -30,12 +30,21 @@ const TYPES = {
 function fallbackSummary(parts) {
     const results = parts.filter((p) => p.type === "tool-invocation" && p.toolInvocation.state === "result");
     if (!results.length || parts.some((p) => p.type === "text" && p.text.trim())) return null;
-    const created = results.filter((p) => p.toolInvocation.toolName === "create_study_task" && p.toolInvocation.result?.ok);
+    // Tasks saved by either tool: one at a time (create_study_task) or a whole plan (create_study_plan)
+    const created = results
+        .filter((p) => p.toolInvocation.result?.ok)
+        .flatMap((p) =>
+            p.toolInvocation.toolName === "create_study_task"
+                ? [p.toolInvocation.result.data]
+                : p.toolInvocation.toolName === "create_study_plan"
+                  ? p.toolInvocation.result.data.created
+                  : []
+        );
     const updated = results.filter((p) => p.toolInvocation.toolName === "update_task" && p.toolInvocation.result?.ok);
     const failed = results.filter((p) => p.toolInvocation.result?.ok === false);
-    const days = [...new Set(created.map((p) => p.toolInvocation.result.data?.date).filter(Boolean))].sort();
+    const days = [...new Set(created.map((t) => t?.date).filter(Boolean))].sort();
     const done = [];
-    if (created.length) done.push(`added ${created.length} task${created.length > 1 ? "s" : ""}${days.length ? ` from ${days[0]} to ${days.at(-1)}` : ""}`);
+    if (created.length) done.push(`added ${created.length} task${created.length > 1 ? "s" : ""}${days.length > 1 ? ` from ${days[0]} to ${days.at(-1)}` : days.length ? ` for ${days[0]}` : ""}`);
     if (updated.length) done.push(`updated ${updated.length}`);
     const lines = [];
     if (done.length) lines.push(`Done: I ${done.join(" and ")}. You can see and tick them off on the left.`);

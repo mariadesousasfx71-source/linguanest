@@ -34,6 +34,14 @@ export async function countDueCards(userId, date) {
     return { date: dayString(date), totalDue: perSet.reduce((n, s) => n + s.due, 0), perSet };
 }
 
+// The fields of one study task, shared by create_study_task and create_study_plan
+const taskFields = z.object({
+    title: z.string().min(2).max(120),
+    date: dateString.describe("YYYY-MM-DD, today or later"),
+    type: z.enum(["new_words", "review", "quiz", "speaking", "reading"]),
+    minutes: z.number().int().min(5).max(120),
+});
+
 // The tools are built for ONE user: userId comes from the login token, never from the model,
 // so a tool can never read or change another user's tasks.
 // today = the learner's own date (sent by the browser), used to refuse past dates.
@@ -50,14 +58,26 @@ export const makeTools = (userId, today) => ({
             }),
     }),
 
+    // A whole plan in ONE call: the model cannot stop halfway through a plan and then
+    // describe days it never saved, and one call uses far fewer tokens than one call per day.
+    create_study_plan: tool({
+        description: "Create a whole multi-day plan in ONE call, with one entry per task. Use this to build a plan.",
+        parameters: z.object({ tasks: z.array(taskFields).min(1).max(21) }),
+        execute: async ({ tasks }) =>
+            safe(async () => {
+                const allowed = tasks.filter((t) => t.date >= today);
+                if (!allowed.length) throw new Error("Date is in the past");
+                const docs = await StudyTask.insertMany(
+                    allowed.map((t) => ({ ...t, date: toDay(t.date), userId, source: "agent" }))
+                );
+                const skipped = tasks.filter((t) => t.date < today).map((t) => ({ date: t.date, error: "Date is in the past" }));
+                return { created: docs.map(brief), skipped };
+            }),
+    }),
+
     create_study_task: tool({
-        description: "Create ONE dated study task. Call once per task.",
-        parameters: z.object({
-            title: z.string().min(2).max(120),
-            date: dateString.describe("YYYY-MM-DD, today or later"),
-            type: z.enum(["new_words", "review", "quiz", "speaking", "reading"]),
-            minutes: z.number().int().min(5).max(120),
-        }),
+        description: "Create ONE dated study task, e.g. when the learner asks to add a single task.",
+        parameters: taskFields,
         execute: async (args) =>
             safe(async () => {
                 if (args.date < today) throw new Error("Date is in the past");
