@@ -20,7 +20,7 @@ LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner 
 - The PDF is read page by page, cut into overlapping chunks, embedded with Google `gemini-embedding-001` (768 dimensions), and stored in Pinecone. Status shows Processing → Ready (or Failed with a reason).
 
 **RAG chat with citations**
-- Answers stream word by word and show citation chips such as *French Vocabulary A1, p. 4*.
+- Answers stream word by word and show citation chips such as *Portuguese-A1-Food-and-Cafe, p. 2*.
 - A question the material does not cover gets "I couldn't find that in your material."
 - Conversations are saved; a chat can search all documents or just one.
 
@@ -36,7 +36,7 @@ LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner 
 - Visible states: Idle → Recording (timer) → Transcribing → Thinking → Speaking. Recordings stop after 30 seconds. A blocked microphone shows how to allow it; if voice is down you can type instead.
 
 **Study plan agent**
-- Ask "I have a French test in 7 days, 30 minutes a day, plan it". The model calls tools several times in a row (`get_schedule`, `get_due_flashcards`, `create_study_task` × 7…), and each call shows as a card with its arguments and result.
+- Ask "I have a Portuguese test in 5 days, 20 minutes a day, plan it". The model calls tools in a row (`get_schedule`, then `get_due_flashcards`, then `create_study_plan` once with a task for every day), and each call shows as a card with its arguments and result. `create_study_task` adds a single task, and `update_task` changes one. The closing summary lists only the tasks the tools saved.
 - The Plan page lists tasks by day with checkboxes, edit and delete. Tasks the agent creates appear straight away; ticks made on the page are what the agent sees next time.
 - Asking for a task on a past date makes the tool return `{ ok: false, error: "Date is in the past" }`; the card turns red and the model offers today instead.
 
