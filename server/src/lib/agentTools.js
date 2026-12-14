@@ -67,10 +67,11 @@ export const makeTools = (userId, today) => ({
     }),
 
     update_task: tool({
-        description: "Change a task's title, date, minutes or done status. Use the _id from get_schedule.",
+        description: "Change a task's title, type, date, minutes or done status. Use the _id from get_schedule.",
         parameters: z.object({
             taskId: z.string(),
             title: z.string().min(2).max(120).optional(),
+            type: z.enum(["new_words", "review", "quiz", "speaking", "reading"]).optional(),
             date: dateString.optional(),
             minutes: z.number().int().min(5).max(120).optional(),
             done: z.boolean().optional(),
