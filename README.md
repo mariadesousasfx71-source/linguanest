@@ -6,7 +6,7 @@ LinguaNest is a Language Learning Companion (Milestone 5, Flavour C). A learner 
 
 - **Live site:** https://linguanest-three.vercel.app
 - **API:** https://linguanest-uxed.onrender.com/api/health
-- **Demo video (2-3 min):** ADD-LINK
+- **Demo video (2-3 min):** https://youtu.be/FgvrqujsK4w
 - **Test accounts:** `learner1@test.com` / `Rosary@123` and `learner2@test.com` / `Rosary@123`
 
 ## Features
