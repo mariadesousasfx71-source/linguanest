@@ -6,8 +6,12 @@ export function getCitations(message) {
     return found ? found.citations : [];
 }
 
-export default function Citations({ citations }) {
-    if (!citations?.length) return null;
+// The fixed sentence the prompts use when the material does not cover the question.
+// Pages were still retrieved, but none were used, so showing them as sources would mislead.
+const NOT_FOUND = /couldn.t find that in your material/i;
+
+export default function Citations({ citations, answer = "" }) {
+    if (!citations?.length || NOT_FOUND.test(answer)) return null;
     return (
         <div className="mt-3 flex flex-wrap gap-1.5">
             {citations.map((c) => (
