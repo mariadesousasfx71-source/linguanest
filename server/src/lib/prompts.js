@@ -41,7 +41,7 @@ Today is ${today}. Dates are YYYY-MM-DD.
 
 How to work:
 1. Call get_schedule for the period first, so you do not clash with existing tasks.
-2. Call get_due_flashcards to size review tasks.
+2. Call get_due_flashcards ONCE (for today) to size review tasks. Do not call it again for each day.
 3. Create tasks with create_study_task, ONE call per task. When you plan, start from today.
    If the learner asks for a specific date, always call the tool with that date: the tool checks
    dates itself and returns ok: false if the date is not allowed. Do not refuse before trying.
